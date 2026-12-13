@@ -1,0 +1,29 @@
+# OPTIONAL: delete this file if you do not want CI. Static checks only; nothing here touches a network or a device.
+name: ci
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: shellcheck (warnings and errors)
+        run: shellcheck -S warning scripts/*.sh dashboard/install-dashboard.sh windows/*.sh 1-preflight.command
+
+      - name: python compiles
+        run: python3 -m py_compile dashboard/server.py dashboard/make_icons.py
+
+      - name: docker compose config
+        run: |
+          docker compose --env-file site.env.example config -q
+          docker compose --env-file windows/site.env.example -f windows/docker-compose.yml config -q
+
+      - name: no secrets committed
+        run: |
+          if git ls-files | grep -E '(^|/)site\.env$'; then echo "site.env is tracked"; exit 1; fi
+          if git grep -nE 'hc-ping\.com/[A-Za-z0-9_-]{8,}/' -- . ':!.github'; then echo "Healthchecks ping URL with a key"; exit 1; fi
+          if git grep -nE '^(NTFY_TOPIC|HC_PING_KEY)=[A-Za-z0-9_-]{6,}' -- . ':!*.example'; then echo "secret value in a tracked file"; exit 1; fi
+          echo "no secret patterns found"

@@ -1,0 +1,58 @@
+# HomeNet Sentinel - Windows (Docker Desktop) variant. Same Gatus config as the Mac/Pi kit (../config).
+# Two containers: Gatus, and the unchanged heartbeat.sh in a small Alpine container.
+# Start:  docker compose --env-file site.env up -d --build
+name: homenet-sentinel-win
+
+services:
+  gatus:
+    image: twinproduction/gatus:stable     # pin to a validated version later
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${GATUS_PORT:-8080}:8080"   # this PC only; never the LAN
+    environment:
+      - SITE=${SITE}
+      - HUB_IP=${HUB_IP}
+      - UPSTREAM_HUB_IP=${UPSTREAM_HUB_IP:-${HUB_IP}}   # optional ISP hub behind your router; falls back to HUB_IP when unset
+      - NTFY_TOPIC=${NTFY_TOPIC}
+      - TZ=${TZ:-UTC}
+    volumes:
+      - ../config:/config:ro
+      - gatus-data:/data
+    mem_limit: 128m
+    cpus: 0.25
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "2" }
+
+  heartbeat:
+    build:
+      context: .
+      dockerfile: Dockerfile.heartbeat
+    restart: unless-stopped
+    depends_on:
+      - gatus
+    environment:
+      - TZ=${TZ:-UTC}
+    volumes:
+      - ../scripts/heartbeat.sh:/app/heartbeat.sh:ro
+      - .:/config:ro                          # whole folder, not the single file: editors that save by replacing site.env would break a file mount
+      - ./data:/state                        # metrics-YYYY-MM.csv + logs/heartbeat.log (open the CSV in Excel)
+    mem_limit: 64m
+    cpus: 0.1
+    logging:
+      driver: json-file
+      options: { max-size: "2m", max-file: "2" }
+
+  hc-setup:                                   # one-off, only runs when asked (profile "setup")
+    profiles: ["setup"]
+    build:
+      context: .
+      dockerfile: Dockerfile.heartbeat
+    entrypoint: ["sh", "/usr/local/bin/hc-upsert.sh"]
+    stdin_open: true
+    tty: true
+    volumes:
+      - .:/config:ro
+
+volumes:
+  gatus-data:

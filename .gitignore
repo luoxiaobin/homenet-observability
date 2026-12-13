@@ -1,0 +1,24 @@
+# Secrets and per-site config: never commit
+site.env
+**/site.env
+.env
+*.env
+!site.env.example
+!**/site.env.example
+
+# Runtime state, logs, measurements
+data/
+state/
+*.csv
+*.log
+*.db
+
+# Local tooling, build output, packages, test leftovers
+.claude/
+out/
+*.zip
+pi-test-tmp/
+.DS_Store
+
+# Raw hub logs and exports (contain device MAC addresses)
+*.pdf

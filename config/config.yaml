@@ -1,0 +1,145 @@
+# HomeNet Sentinel - Gatus config (same file at every site; site differences live in site.env)
+# Docs: https://github.com/TwiN/gatus  (env vars: $VAR / ${VAR}; a literal $ must be written $$)
+#
+# Checks: 10 endpoints (3 LAN, 4 WAN, 3 DNS).
+# Alerting philosophy: only 4 "classifier" endpoints page you. Everything else is dashboard-only,
+# so a line outage produces 2 alerts (WAN ping + WAN HTTPS), not 11.
+#   gateway DOWN                      -> inside the house (Mac's link, mesh, hub power)
+#   gateway UP + WAN DOWN             -> ISP / fibre / upstream
+#   gateway UP + WAN UP + hub-DNS DOWN -> the gateway's DNS forwarder (switch devices to 1.1.1.1)
+
+ui:
+  title: "HomeNet Sentinel - ${SITE}"
+  header: "${SITE}"
+
+storage:
+  type: sqlite
+  path: /data/data.db
+
+metrics: true            # Prometheus /metrics, for the later central collector
+
+web:
+  port: 8080
+
+client:
+  timeout: 5s
+
+alerting:
+  ntfy:
+    url: "https://ntfy.sh"
+    topic: "${NTFY_TOPIC}"
+    priority: 4
+    default-alert:
+      failure-threshold: 3          # 3 consecutive failures (~90 s at 30 s interval)
+      success-threshold: 2
+      send-on-resolved: true
+
+endpoints:
+  # ---------- 1. LAN: is the hub answering? (pages) ----------
+  - name: gateway-ping
+    group: 1-lan
+    url: "icmp://${HUB_IP}"
+    interval: 30s
+    conditions:
+      - "[CONNECTED] == true"
+    alerts:
+      - type: ntfy
+        description: "${SITE}: gateway not answering ping (inside-the-house problem or gateway down)"
+
+  - name: gateway-latency
+    group: 1-lan
+    url: "icmp://${HUB_IP}"
+    interval: 30s
+    conditions:
+      - "[CONNECTED] == true"
+      - "[RESPONSE_TIME] < 20"      # dashboard-only: yellow history = LAN/Wi-Fi congestion
+
+  # Optional, for double-NAT setups: HUB_IP is your own router, so also watch the ISP's hub/modem behind it
+  # (dashboard-only, no alert). Set UPSTREAM_HUB_IP in site.env. If it is left empty, docker-compose falls back
+  # to HUB_IP, so this check simply duplicates gateway-ping.
+  - name: upstream-hub-ping
+    group: 1-lan
+    url: "icmp://${UPSTREAM_HUB_IP}"
+    interval: 30s
+    conditions:
+      - "[CONNECTED] == true"
+
+  # ---------- 2. WAN: is the ISP's line carrying traffic? (pages) ----------
+  - name: wan-ping-1.1.1.1
+    group: 2-wan
+    url: "icmp://1.1.1.1"
+    interval: 30s
+    conditions:
+      - "[CONNECTED] == true"
+    alerts:
+      - type: ntfy
+        description: "${SITE}: no ICMP to 1.1.1.1 (check gateway-ping: if hub is up, it's the line)"
+
+  - name: wan-https-google-204
+    group: 2-wan
+    url: "https://www.google.com/generate_204"
+    interval: 60s
+    conditions:
+      - "[STATUS] == 204"
+    alerts:
+      - type: ntfy
+        description: "${SITE}: HTTPS to Google failing"
+
+  - name: wan-ping-8.8.8.8
+    group: 2-wan
+    url: "icmp://8.8.8.8"
+    interval: 60s
+    conditions:
+      - "[CONNECTED] == true"
+      - "[RESPONSE_TIME] < 40"      # dashboard-only: line-quality trend
+
+  - name: wan-https-apple
+    group: 2-wan
+    url: "https://www.apple.com/library/test/success.html"
+    interval: 120s
+    conditions:
+      - "[STATUS] == 200"
+
+  # ---------- 3. DNS ----------
+  - name: dns-hub
+    group: 3-dns
+    url: "${HUB_IP}"
+    interval: 60s
+    dns:
+      query-name: "cloudflare.com"
+      query-type: "A"
+    conditions:
+      - "[DNS_RCODE] == NOERROR"
+    alerts:
+      - type: ntfy
+        description: "${SITE}: gateway DNS failing (if dns-1.1.1.1 is fine, it's the gateway's forwarder)"
+
+  - name: dns-1.1.1.1
+    group: 3-dns
+    url: "1.1.1.1"
+    interval: 60s
+    dns:
+      query-name: "wikipedia.org"
+      query-type: "A"
+    conditions:
+      - "[DNS_RCODE] == NOERROR"
+
+  - name: dns-hub-nxdomain
+    group: 3-dns
+    url: "${HUB_IP}"
+    interval: 15m
+    dns:
+      query-name: "homenet-sentinel-check.invalid"   # .invalid can never exist (RFC 2606)
+      query-type: "A"
+    conditions:
+      - "[DNS_RCODE] == NXDOMAIN"   # anything else = the resolver is rewriting answers
+
+  # ---------- 4. IPv6 (uncomment only if detect-network shows an IPv6 default route) ----------
+  # - name: wan-ping-v6
+  #   group: 2-wan
+  #   url: "icmp://2606:4700:4700::1111"
+  #   interval: 60s
+  #   client:
+  #     network: ip6
+  #   conditions:
+  #     - "[CONNECTED] == true"

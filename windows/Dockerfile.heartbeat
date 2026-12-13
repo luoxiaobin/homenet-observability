@@ -1,0 +1,9 @@
+# HomeNet Sentinel - heartbeat container (runs the unchanged scripts/heartbeat.sh every ~60 s).
+# iputils gives the Linux `ping -i 0.2 -w 5` the script expects; busybox ping would not parse.
+FROM alpine:3.20
+RUN apk add --no-cache curl iputils tzdata bind-tools
+COPY hb-entrypoint.sh hc-upsert.sh /usr/local/bin/
+# Windows checkouts may turn LF into CRLF; strip it so `sh` never chokes on its own entrypoint.
+RUN sed -i 's/\r$//' /usr/local/bin/hb-entrypoint.sh /usr/local/bin/hc-upsert.sh \
+ && chmod 755 /usr/local/bin/hb-entrypoint.sh /usr/local/bin/hc-upsert.sh
+ENTRYPOINT ["sh", "/usr/local/bin/hb-entrypoint.sh"]

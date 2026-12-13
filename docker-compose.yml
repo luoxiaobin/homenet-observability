@@ -1,0 +1,31 @@
+# HomeNet Sentinel - Gatus. Identical on the Mac (OrbStack) and the Pi (Docker Engine).
+# Site values come from site.env (passed with --env-file by install.sh).
+name: homenet-sentinel
+
+services:
+  gatus:
+    image: twinproduction/gatus:stable     # pin to a version (e.g. v5.x.y) once you've validated it
+    container_name: homenet-gatus
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${GATUS_PORT:-8080}:8080"   # loopback only; never the LAN
+    environment:
+      - SITE=${SITE}
+      - HUB_IP=${HUB_IP}
+      - UPSTREAM_HUB_IP=${UPSTREAM_HUB_IP:-${HUB_IP}}   # optional ISP hub behind your router; falls back to HUB_IP when unset
+      - NTFY_TOPIC=${NTFY_TOPIC}
+      - TZ=${TZ_NAME:-UTC}
+    volumes:
+      - ./config:/config:ro                 # config.yaml lives in git; Gatus hot-reloads on change
+      - gatus-data:/data
+    mem_limit: 128m
+    cpus: 0.25
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+volumes:
+  gatus-data:
+    name: homenet-gatus-data

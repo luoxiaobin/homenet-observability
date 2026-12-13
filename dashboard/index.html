@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0e1013">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sentinel">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="icon" href="/icon-180.png">
+<title>HomeNet Sentinel</title>
+<style>
+:root{--bg:#f3f4f6;--card:#fff;--fg:#14171a;--mute:#667085;--line:#e6e8ec;--ok:#15803d;--warn:#b45309;--bad:#b91c1c;--info:#1d4ed8;
+--okbg:#e8f5ec;--warnbg:#fdf3e3;--badbg:#fdeaea;--infobg:#e8effd;--acc:#2563eb;--r:16px;--tile:#f3f4f6}
+@media(prefers-color-scheme:dark){:root{--bg:#0b0d10;--card:#15181c;--fg:#eceef1;--mute:#98a1ad;--line:#262b31;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;--info:#7aa7ff;
+--okbg:#10261a;--warnbg:#2a210f;--badbg:#2c1414;--infobg:#13203b;--acc:#7aa7ff;--tile:#1b1f24}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
+padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));font-variant-numeric:tabular-nums}
+.wrap{max-width:1060px;margin:auto}.cols{display:grid;gap:12px}.col{display:grid;gap:12px;align-content:start;min-width:0}
+@media(min-width:900px){.cols{grid-template-columns:1.3fr 1fr;align-items:start}body{font-size:15.5px}}
+h2{font-size:12px;font-weight:650;color:var(--mute);margin:0 0 10px;letter-spacing:.07em;text-transform:uppercase}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.mute{color:var(--mute);font-size:13px}
+button{font:inherit;color:inherit}button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:8px}
+#warn{display:none;background:var(--warnbg);color:var(--warn);border:1px solid var(--warn);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:14px}
+/* hero */
+.hero{display:flex;gap:14px;align-items:center;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:var(--st,var(--mute))}
+.hero .t{flex:1;min-width:0;padding-left:4px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--st);background:color-mix(in srgb,var(--st) 14%,transparent);padding:3px 10px 3px 8px;border-radius:99px}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--st);animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}@media(prefers-reduced-motion:reduce){.pill i{animation:none}}
+#head{display:block;font-size:22px;line-height:1.2;font-weight:700;margin:8px 0 4px;letter-spacing:-.01em}
+#hsub{font-size:14px}.ring{flex:none;width:76px;text-align:center}.ring svg{width:76px;height:76px}
+.ring b{display:block;font-size:11px;color:var(--mute);font-weight:600;margin-top:-2px}
+/* tips */
+details.tip{border-radius:12px;border-left:4px solid;margin-top:8px;padding:0;background:var(--tile)}
+details.tip summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 14px;font-weight:600;font-size:14.5px;min-height:46px}
+details.tip summary::-webkit-details-marker{display:none}details.tip summary::after{content:"";flex:none;width:8px;height:8px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}
+details.tip[open] summary::after{transform:rotate(-135deg)}details.tip p{margin:0;padding:0 14px 13px;font-size:13.5px;color:var(--mute)}
+details.tip.bad{border-color:var(--bad);background:var(--badbg)}details.tip.warn{border-color:var(--warn);background:var(--warnbg)}
+details.tip.info{border-color:var(--info);background:var(--infobg)}details.tip.good{border-color:var(--ok);background:var(--okbg)}
+/* controls */
+.tabs{display:flex;gap:4px;background:var(--tile);padding:4px;border-radius:12px;margin-bottom:12px}
+.tabs button{flex:1;border:0;background:transparent;min-height:40px;border-radius:9px;font-size:14px;font-weight:550;color:var(--mute)}
+.tabs button.on{background:var(--card);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.tabs.sm button{min-height:34px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}.grid.g3{grid-template-columns:repeat(3,1fr);margin-bottom:14px}
+.tile{background:var(--tile);border-radius:12px;padding:10px 4px;text-align:center}
+.tile b{display:block;font-size:19px;line-height:1.15;font-weight:700}.tile span{font-size:11.5px;color:var(--mute)}
+/* chart */
+.cbox{position:relative;padding-left:34px}.ylab{position:absolute;left:0;top:0;bottom:0;width:30px;display:flex;flex-direction:column;justify-content:space-between;font-size:10.5px;color:var(--mute);text-align:right;padding:0 0 0 0}
+svg{width:100%;display:block}#chart{height:170px;touch-action:pan-y;cursor:crosshair}
+.xlab{display:flex;justify-content:space-between;padding-left:34px;margin-top:4px}
+#tip{position:absolute;pointer-events:none;background:var(--fg);color:var(--bg);font-size:12px;padding:6px 9px;border-radius:8px;white-space:nowrap;display:none;z-index:2;transform:translate(-50%,-100%);line-height:1.35}
+#cur{position:absolute;top:0;width:1px;background:var(--mute);display:none;pointer-events:none}
+.leg{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+/* days + hours */
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.day{border-radius:10px;padding:7px 0;text-align:center;font-size:11.5px;color:var(--mute)}
+.day b{display:block;font-size:13.5px;margin-top:1px}
+.hrs{display:grid;grid-template-columns:repeat(12,1fr);gap:4px}.hr{border-radius:7px;padding:3px 0 4px;text-align:center;font-size:12px;font-weight:600;line-height:1.15}.hr small{display:block;font-size:9.5px;font-weight:500;opacity:.7}
+.scale{display:flex;align-items:center;gap:8px;margin-top:8px}.scale i{flex:1;height:6px;border-radius:3px;background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 14%,var(--card)),color-mix(in srgb,var(--acc) 75%,var(--card)))}
+/* lists */
+.ev{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line)}.ev:first-of-type{border-top:0;padding-top:2px}
+.ev .d{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:none}.ev .b{flex:1;min-width:0}.ev b{display:block;font-weight:600;font-size:14px}
+.badge{font-size:11px;padding:2px 8px;border-radius:99px;white-space:nowrap;border:1px solid currentColor;font-weight:600}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}.info{color:var(--info)}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}.row:first-of-type{border-top:0}
+.row .k{flex:1;min-width:0}.row .v{color:var(--mute);text-align:right;font-size:13px;max-width:55%}.row .d{width:9px;height:9px;border-radius:50%;flex:none}
+.grp{font-size:11px;color:var(--mute);margin:12px 0 0;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+details.sec summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:28px}
+details.sec summary::-webkit-details-marker{display:none}details.sec summary h2{margin:0}details.sec summary::after{content:"+";font-size:20px;color:var(--mute);line-height:1}
+details.sec[open] summary::after{content:"–"}details.sec[open] summary{margin-bottom:12px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}td{padding:8px 0;border-top:1px solid var(--line)}td+td{text-align:right;font-weight:600}
+button.copy{margin-top:12px;width:100%;min-height:46px;border-radius:12px;border:0;background:var(--acc);color:#fff;font-weight:650}
+@media(prefers-color-scheme:dark){button.copy{color:#0b0d10}}
+pre{white-space:pre-wrap;font:12px/1.45 ui-monospace,monospace;background:var(--tile);padding:12px;border-radius:12px;margin:12px 0 0}
+.sk{height:14px;border-radius:7px;background:var(--tile);margin:8px 0}
+</style></head><body><div class="wrap">
+<div id="warn"></div>
+<div class="cols">
+<div class="col">
+ <div class="card hero" id="hero"><div class="t">
+   <span class="pill"><i></i><span id="pill">Checking</span></span>
+   <b id="head">Loading…</b><div id="hsub" class="mute"></div><div class="mute" id="sub"></div></div>
+   <div class="ring" id="ring"></div></div>
+ <div class="card"><h2>What to know</h2><div id="tips"><div class="sk"></div><div class="sk" style="width:70%"></div></div></div>
+ <div class="card"><h2>Service quality</h2>
+  <div class="tabs" id="tabs"><button data-r="24h" class="on">24 hours</button><button data-r="7d">7 days</button><button data-r="30d">30 days</button></div>
+  <div class="grid"><div class="tile"><b id="k-av">–</b><span>available</span></div><div class="tile"><b id="k-p95">–</b><span>p95 ms</span></div>
+   <div class="tile"><b id="k-loss">–</b><span>avg loss</span></div><div class="tile"><b id="k-jit">–</b><span>jitter ms</span></div></div>
+  <div class="grid g3"><div class="tile"><b id="k-dh">–</b><span>hub DNS ms</span></div><div class="tile"><b id="k-dc">–</b><span>1.1.1.1 DNS ms</span></div><div class="tile"><b id="k-web">–</b><span>web ms</span></div></div>
+  <div class="tabs sm" id="mtabs"><button data-m="net" class="on">Internet</button><button data-m="dns">DNS</button><button data-m="web">Web</button><button data-m="jit">Jitter</button></div>
+  <div class="cbox" id="cbox"><div class="ylab" id="ylab"></div><svg id="chart" viewBox="0 0 360 170" preserveAspectRatio="none"></svg><div id="cur"></div><div id="tip"></div></div>
+  <div class="xlab mute"><span id="x0"></span><span id="x1"></span><span id="x2"></span></div>
+  <div class="leg mute"><span><i class="sw" style="background:var(--acc)"></i><span id="l1">internet ms</span></span><span id="l2w"><i class="sw" style="background:var(--ok);opacity:.6"></i><span id="l2">hub ms</span></span><span><i class="sw" style="background:var(--bad)"></i>loss or outage</span></div>
+  <div class="mute" id="ipline" style="margin-top:8px"></div></div>
+ <div class="card"><h2>Daily availability</h2><div class="days" id="days"></div>
+  <h2 style="margin-top:18px">Typical latency by hour</h2><div class="hrs" id="hrs"></div>
+  <div class="scale mute"><span id="sl">faster</span><i></i><span id="sr">slower</span></div><div class="mute" style="margin-top:6px">7-day median in ms. Top row 00:00 to 11:00, bottom row 12:00 to 23:00.</div></div>
+</div>
+<div class="col">
+ <div class="card"><h2>Outages and events</h2><div id="ev"></div></div>
+ <div class="card"><h2>Monitoring health</h2><div id="health"></div></div>
+ <div class="card"><details class="sec"><summary><h2 id="cksum">Checks</h2></summary><div id="eps"></div></details></div>
+ <div class="card"><details class="sec"><summary><h2>Service report</h2></summary>
+  <table id="rep"></table><button class="copy" id="copy">Copy report for your provider</button><pre id="txt" hidden></pre></details></div>
+ <div class="card"><details class="sec"><summary><h2>How this is calculated</h2></summary><p class="mute" style="margin:0">Score (0 to 100) = availability 50 + packet loss 20 + latency spread (p95 vs median) 15 + jitter 15 (zero at 20 ms). 95% availability scores zero on that part; 100% gets full marks. Availability counts only periods when the internet probe lost 90% or more of its pings. "Probe offline" gaps and "alert path" problems are shown separately and not counted as outages. Samples are one-minute summaries of 10 pings.</p></details></div>
+ <div class="mute" id="foot" style="text-align:center"></div>
+</div></div></div>
+<script>
+const $=id=>document.getElementById(id);let RANGE="24h",D=null,MET="net",OK_AT=null;
+const METS={net:{c:[[1,"var(--acc)",1.8],[2,"var(--ok)",1.2,.6]],l:["internet ms","hub ms"],u:"ms"},dns:{c:[[5,"var(--acc)",1.8],[6,"var(--ok)",1.2,.6]],l:["hub DNS ms","1.1.1.1 DNS ms"],u:"ms"},web:{c:[[7,"var(--acc)",1.8]],l:["web first byte ms"],u:"ms"},jit:{c:[[8,"var(--acc)",1.8]],l:["internet jitter ms"],u:"ms"}};
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+const S=(t,a)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",t);for(const k in a)e.setAttribute(k,a[k]);return e};
+const dur=s=>s<90?Math.round(s)+" s":s<5400?Math.round(s/60)+" min":(s/3600).toFixed(1)+" h";
+const hm=t=>new Date(t*1000).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+function tm(t){const d=new Date(t*1000),n=new Date(),day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime(),df=Math.round((day(n)-day(d))/864e5);
+ const h=d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});return df===0?"Today "+h:df===1?"Yesterday "+h:d.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"})+" "+h}
+const v=(x,u)=>x==null?"–":x+(u||"");
+const lvl=(x,ok,warn)=>x==null?"":x<=ok?"ok":x<=warn?"warn":"bad";
+function tile(id,val,cls){const e=$(id);e.textContent=val;e.className=cls||""}
+function ring(sc,col){const r=$("ring");r.replaceChildren();const s=S("svg",{viewBox:"0 0 76 76"});
+ s.append(S("circle",{cx:38,cy:38,r:31,fill:"none",stroke:"var(--line)","stroke-width":7}));
+ if(sc!=null){const C=2*Math.PI*31,c=S("circle",{cx:38,cy:38,r:31,fill:"none",stroke:col,"stroke-width":7,"stroke-linecap":"round","stroke-dasharray":(C*sc/100)+" "+C,transform:"rotate(-90 38 38)"});s.append(c)}
+ const t=S("text",{x:38,y:45,"text-anchor":"middle","font-size":22,"font-weight":700,fill:"var(--fg)"});t.textContent=sc==null?"–":sc;s.append(t);
+ r.append(s,el("b",null,sc==null?"":(sc>=90?"excellent":sc>=75?"good":sc>=50?"fair":"poor")+" · 7 d"))}
+function render(d){D=d;OK_AT=Date.now();$("warn").style.display="none";
+ const a=d.sel,a7=d.a7,L={bad:"bad",warn:"warn",ok:"ok"}[d.state[0]],stc=`var(--${L})`;
+ $("hero").style.setProperty("--st",stc);$("pill").textContent=({ok:"All good",warn:"Minor issue",bad:"Needs attention"})[d.state[0]];
+ $("head").textContent=d.headline.text;$("hsub").textContent=d.headline.sub;
+ $("sub").textContent=d.site+" · heartbeat "+(d.age==null?"none":dur(d.age)+" ago");
+ const sc=a7.score;ring(sc,sc>=75?"var(--ok)":sc>=50?"var(--warn)":"var(--bad)");
+ document.title=(L=="ok"?"● ":"▲ ")+d.site+" · "+(L=="ok"?"OK":"check");
+ const tp=$("tips");tp.replaceChildren();
+ d.tips.forEach((t,i)=>{const e=el("details","tip "+t.level),s=el("summary",null,t.title);e.appendChild(s);e.appendChild(el("p",null,t.text));if(i===0)e.open=true;tp.appendChild(e)});
+ tile("k-av",v(a.avail,"%"),lvl(a.avail==null?null:100-a.avail,.1,1));tile("k-p95",v(a.p95));tile("k-loss",v(a.loss,"%"),lvl(a.loss,.5,2));tile("k-jit",v(a.jitter),lvl(a.jitter,5,15));
+ tile("k-dh",v(a.dns_hub_p50));tile("k-dc",v(a.dns_cf_p50));tile("k-web",v(a.web_p50));
+ $("ipline").textContent=d.ip?"Public address "+d.ip.masked+(d.ip.cgnat?" (shared by your provider)":"")+" · changes in range: "+(a.ip_changes||0):"";
+ chart(d);
+ const dd=$("days");dd.replaceChildren();
+ d.daily.slice(-14).forEach(x=>{const c=x.avail>=99.9?"ok":x.avail>=99?"warn":"bad",e=el("div","day");const wd=new Date(x.d+"T12:00").toLocaleDateString([],{weekday:"short"});
+  e.style.background=`color-mix(in srgb,var(--${c}) 15%,var(--card))`;e.append(el("span",null,wd+" "+x.d.slice(8)),el("b",c,x.avail.toFixed(1)+"%"));dd.appendChild(e)});
+ const hh=$("hrs");hh.replaceChildren();const vals=d.hourly.filter(x=>x!=null),mn=Math.min(...vals),mx=Math.max(...vals);
+ d.hourly.forEach((x,i)=>{const f=x==null||mx-mn<2?0:(x-mn)/(mx-mn),e=el("div","hr");e.style.background=`color-mix(in srgb,var(--acc) ${Math.round(12+f*62)}%,var(--card))`;
+  e.append(el("small",null,String(i).padStart(2,"0")),document.createTextNode(x==null?"–":Math.round(x)));hh.appendChild(e)});
+ $("sl").textContent=mx-mn<2?"even all day":"faster ("+Math.round(mn)+" ms)";$("sr").textContent=mx-mn<2?"":"slower ("+Math.round(mx)+" ms)";
+ const ev=$("ev");ev.replaceChildren();
+ const lab={outage:["Outage","bad"],degraded:["Degraded","warn"],reporting:["Alert path","info"],probe:["Monitoring gap","info"],ip:["Address","info"],note:["Note","info"]};
+ if(!d.events.length)ev.appendChild(el("div","mute","Nothing recorded in this range."));
+ d.events.forEach(e=>{const r=el("div","ev"),dot=el("i","d");dot.style.background=`var(--${lab[e.type][1]})`;const b=el("div","b");
+  b.append(el("b",null,e.kind),el("span","mute",tm(e.start)+(e.dur?" · "+dur(e.dur):"")));r.append(dot,b,el("span","badge "+lab[e.type][1],lab[e.type][0]));ev.appendChild(r)});
+ const hb=$("health");hb.replaceChildren();
+ (d.health.risks||[]).forEach(t=>{const e=el("details","tip warn");e.open=true;e.append(el("summary",null,"Risk to monitoring"),el("p",null,t));hb.appendChild(e)});
+ d.health.items.forEach(i=>{const r=el("div","row"),dot=el("i","d");dot.style.background=`var(--${i.level=="ok"?"ok":i.level})`;r.append(dot,el("span","k",i.label),el("span","v",i.value));hb.appendChild(r)});
+ const eps=d.gatus||[],box=$("eps");box.replaceChildren();let g=null;
+ const bad=eps.filter(e=>!e.ok).length;$("cksum").textContent=eps.length?`Checks · ${eps.length-bad} of ${eps.length} OK`:"Checks · no Gatus data";
+ eps.forEach(e=>{if(e.group!==g){g=e.group;box.appendChild(el("div","grp",g.replace(/^\d-/,"")))}
+  const r=el("div","row"),dot=el("i","d");dot.style.background=e.ok?"var(--ok)":"var(--bad)";r.append(dot,el("span","k",e.name+(d.alerting.includes(e.name)?" ★":"")),el("span","v",(e.ok?"OK ":"DOWN ")+e.ms+" ms"));box.appendChild(r)});
+ if(eps.length)box.appendChild(el("div","mute","★ sends an alert")).style.marginTop="8px";
+ report(d);$("foot").textContent="Updated "+new Date().toLocaleTimeString()+" · refreshes every 30 s";
+}
+function chart(d){const svg=$("chart"),yl=$("ylab");svg.replaceChildren();yl.replaceChildren();$("cur").style.display=$("tip").style.display="none";
+ const s=d.series,M=METS[MET];$("l1").textContent=M.l[0];$("l2w").style.display=M.l[1]?"":"none";if(M.l[1])$("l2").textContent=M.l[1];
+ const have=M.c.some(c=>s.filter(r=>r[c[0]]!=null).length>=3);
+ if(s.length<2||!have){const t=S("text",{x:180,y:90,"text-anchor":"middle",fill:"var(--mute)","font-size":12});t.textContent="Collecting data. This chart fills in over the next hours.";svg.appendChild(t);$("x0").textContent=$("x1").textContent=$("x2").textContent="";return}
+ const t0=s[0][0],t1=d.now,top=Math.max(MET=="jit"?2:20,...s.map(r=>Math.max(...M.c.map(c=>r[c[0]]||0)))),mx=top*1.08,W=360,H=170,P=8;
+ const X=t=>(t-t0)/(t1-t0)*W,Y=m=>H-P-m/mx*(H-2*P),bw=Math.max(2,W/s.length);
+ [0,.5,1].forEach(f=>{const y=Y(top*f);svg.appendChild(S("line",{x1:0,x2:W,y1:y,y2:y,stroke:"var(--line)","stroke-width":1,"vector-effect":"non-scaling-stroke"}))});
+ [1,.5,0].forEach(f=>{yl.appendChild(el("span",null,String(Math.round(top*f))))});
+ s.forEach(r=>{if(r[3]>=20)svg.appendChild(S("rect",{x:X(r[0]),y:0,width:bw,height:H,fill:"var(--bad)",opacity:r[3]>=90?.35:.15}))});
+ const line=(i,c,w,o)=>{const segs=[];let cur=[];s.forEach(r=>{if(r[i]==null){if(cur.length)segs.push(cur);cur=[]}else cur.push(X(r[0]).toFixed(1)+","+Y(r[i]).toFixed(1))});if(cur.length)segs.push(cur);
+  segs.forEach(sg=>svg.appendChild(S("polyline",{points:sg.join(" "),fill:"none",stroke:c,"stroke-width":w,opacity:o||1,"vector-effect":"non-scaling-stroke","stroke-linejoin":"round"})))};
+ M.c.slice().reverse().forEach(c=>line(c[0],c[1],c[2],c[3]));
+ const f=t=>RANGE=="24h"?hm(t):new Date(t*1000).toLocaleDateString([],{month:"short",day:"numeric"})+(RANGE=="7d"?" "+hm(t):"");
+ $("x0").textContent=f(t0);$("x1").textContent=f((t0+t1)/2);$("x2").textContent="now";CH={s,t0,t1,M}}
+let CH=null;
+function hover(ev){if(!CH)return;const b=$("cbox").getBoundingClientRect(),x0=34,w=b.width-x0,fx=Math.min(1,Math.max(0,(ev.clientX-b.left-x0)/w)),t=CH.t0+fx*(CH.t1-CH.t0);
+ let best=CH.s[0];for(const r of CH.s)if(Math.abs(r[0]-t)<Math.abs(best[0]-t))best=r;
+ const cur=$("cur"),tip=$("tip"),px=x0+(Math.min(1,Math.max(0,(best[0]-CH.t0)/(CH.t1-CH.t0))))*w;
+ cur.style.display=tip.style.display="block";cur.style.left=px+"px";cur.style.height=$("chart").getBoundingClientRect().height+"px";
+ tip.replaceChildren(el("div",null,(RANGE=="24h"?hm(best[0]):tm(best[0]))));
+ CH.M.c.forEach((c,i)=>tip.appendChild(el("div",null,CH.M.l[i]+": "+(best[c[0]]==null?"–":best[c[0]]))));
+ if(best[3]>=20)tip.appendChild(el("div",null,"loss "+best[3]+"%"));
+ tip.style.left=Math.min(Math.max(px,60),b.width-60)+"px";tip.style.top="-6px"}
+function report(d){const a=d.a7,b=d.a30,t=$("rep");t.replaceChildren();
+ const rows=[["Period",tm(d.a30.since)+" to now"],["Availability, 7 d / 30 d",v(a.avail,"%")+" / "+v(b.avail,"%")],["Outages, 7 d / 30 d",a.outages+" / "+b.outages],
+  ["Total downtime, 7 d",dur(a.down_s||0)],["Longest outage, 7 d",dur(a.longest_s||0)],["Median / p95 / p99 latency, 7 d",v(a.p50)+" / "+v(a.p95)+" / "+v(a.p99)+" ms"],
+  ["Packet loss avg, 7 d",v(a.loss,"%")],["Jitter, 7 d",v(a.jitter," ms")],["Data coverage, 7 d",v(a.coverage,"%")]];
+ rows.forEach(r=>{const tr=document.createElement("tr");tr.append(el("td",null,r[0]),el("td",null,r[1]));t.appendChild(tr)});
+ const out=(d.a30.events||[]).filter(e=>e.type=="outage").slice(0,12);
+ let x=`HomeNet Sentinel service report: ${d.site}\nGenerated ${tm(d.now)}. Probe: one 10-ping sample per minute to the home gateway and 1.1.1.1.\n\n`+
+  rows.map(r=>r[0]+": "+r[1]).join("\n")+"\n\nInternet outages (last 30 days):\n"+(out.length?out.map(e=>"- "+tm(e.start)+", "+dur(e.dur)+", "+e.kind).join("\n"):"- none")+
+  "\n\nMethod: an outage is a minute with 90% or more packet loss to 1.1.1.1 (fallback 8.8.8.8). Causes are judged from whether the router and the ISP hub still answered.";
+ $("txt").textContent=x;$("copy").onclick=async()=>{const c=$("copy"),t0="Copy report for your provider";try{await navigator.clipboard.writeText(x);c.textContent="Copied"}catch(e){$("txt").hidden=false;c.textContent="Select and copy the text below"}setTimeout(()=>c.textContent=t0,2500)}}
+async function load(){try{const r=await fetch("/api/status?range="+RANGE,{cache:"no-store"});if(!r.ok)throw 0;render(await r.json())}
+ catch(e){const w=$("warn");w.style.display="block";w.textContent=OK_AT?"Can't reach the dashboard. Showing data from "+hm(OK_AT/1000)+".":"Can't reach the dashboard.";if(!OK_AT)$("head").textContent="Can't reach the dashboard"}}
+$("mtabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;MET=b.dataset.m;[...$("mtabs").children].forEach(x=>x.classList.toggle("on",x===b));if(D)chart(D)};
+$("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;RANGE=b.dataset.r;[...$("tabs").children].forEach(x=>x.classList.toggle("on",x===b));load()};
+const cb=$("cbox");cb.addEventListener("pointermove",hover);cb.addEventListener("pointerdown",hover);cb.addEventListener("pointerleave",()=>{$("cur").style.display=$("tip").style.display="none"});
+load();setInterval(load,30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
+</script></body></html>

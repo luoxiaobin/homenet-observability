@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.homenet-sentinel.dashboard</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>__PYTHON__</string>
+        <string>-I</string>
+        <string>__DASH_DIR__/server.py</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>Nice</key>
+    <integer>10</integer>
+    <key>LowPriorityIO</key>
+    <true/>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>DASH_PORT</key>
+        <string>__DASH_PORT__</string>
+        <key>SITE</key>
+        <string>__SITE__</string>
+        <key>GATUS_PORT</key>
+        <string>__GATUS_PORT__</string>
+        <key>DASH_GW_NAME</key>
+        <string>__GW_NAME__</string>
+        <key>DASH_ISP_NAME</key>
+        <string>__ISP_NAME__</string>
+    </dict>
+    <key>StandardOutPath</key>
+    <string>__LOG_DIR__/dashboard.out.log</string>
+    <key>StandardErrorPath</key>
+    <string>__LOG_DIR__/dashboard.err.log</string>
+</dict>
+</plist>
