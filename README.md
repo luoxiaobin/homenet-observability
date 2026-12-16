@@ -1,11 +1,14 @@
-# HomeNet Sentinel
+# HomeNet Observability
 
 A small, always-on watcher for a home or small-property internet connection. It runs on an old computer you already own, tells you on your phone **when the internet breaks and whose fault it is** (your router, your ISP's box, or the line outside), and keeps a history you can show your provider.
 
 > **Status: pilot / early.** Running day to day on a macOS probe and on a wired Raspberry Pi 3, which passed its acceptance tests (heartbeat, alert path, check engine down, power pull) in December 2026. The Windows package is written but not yet proven on a clean machine (see [What is built, what is next](#what-is-built-and-what-is-next)). Expect rough edges; issues and feedback are welcome.
 
-<!-- TODO before publishing: add a screenshot of the status page at docs/img/dashboard.png (not included in this copy). -->
-![HomeNet Sentinel status page](docs/img/dashboard.png)
+The monitoring kit in this repository is called **HomeNet Sentinel**, so that name appears in commands, folders and services (`homenet-sentinel`).
+
+![The read-only status page, shown with sample data](docs/img/dashboard.png)
+
+*The read-only status page, shown here with generated sample data, not readings from a real property.*
 
 ## Why
 
@@ -27,31 +30,7 @@ Most home-network tools tell you *that* something is down. Sentinel is built to 
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  subgraph Property["Property"]
-    D["Devices"] --> R["Your router"] --> H["ISP hub (optional)"] --> L["ISP line"] --> I(("Internet"))
-    subgraph Probe["Probe host: Mac / Raspberry Pi / Windows PC"]
-      G["Gatus in Docker<br/>10 checks, 4 can page"]
-      HB["heartbeat.sh<br/>every 60 s<br/>loss, jitter, outage ledger"]
-      S["Status page (read-only)<br/>127.0.0.1:8787"]
-      F[("CSV state files")]
-    end
-  end
-  G -- "ping, DNS, HTTPS" --> R
-  HB -- "ping" --> R
-  HB --> F
-  S --> F
-  S --> G
-  G -- "push on failure" --> N["ntfy"]
-  HB -- "alive ping, or /fail" --> HC["Healthchecks.io"]
-  HB -- "outage report" --> N
-  N --> P["Your phone"]
-  HC -- "DOWN email if silent" --> P
-  S -. "tailscale serve (private)" .-> P
-  G -. "Prometheus /metrics (enabled)" .-> C["Central collector (planned)"]
-  C -.-> A["Advise-only AI anomaly layer (planned)"]
-```
+![Two complementary failure-detection paths: local Gatus checks alert through ntfy, an external Healthchecks.io heartbeat alerts on silence, and Tailscale gives private access to the read-only status page](docs/img/architecture.png)
 
 Components:
 
