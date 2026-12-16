@@ -82,7 +82,7 @@ Each use case names the feature that delivers it and its status.
 |---|---|---|---|
 | R1 | Set up a Mac in minutes with a few questions | `scripts/setup.sh` (detects router and provider's box, asks property name, installs, runs the doctor) | Shipped; the full install path was not re-run on a clean Mac |
 | R2 | Set up an old Windows PC | Windows package (Docker Desktop, PowerShell checker) | Packaged, untested on target; a real install is running at one site and its heartbeat went silent once, cause unknown |
-| R3 | Set up a Raspberry Pi or Ubuntu machine | Pi guide and Docker Compose with cron; same setup experience as the Mac | Packaged, untested on target (guided setup: Planned) |
+| R3 | Set up a Raspberry Pi or Ubuntu machine | Pi guide and Docker Compose with cron; same setup experience as the Mac | Tested on a real Pi 3: checks, status page, Tailscale, alert tests, power pull (guided setup: Planned) |
 | R4 | Reach the status page from my phone anywhere, safely | Tailscale (private network, no public address); page is read-only | Shipped |
 | R5 | Install it on my phone's home screen like an app | Web manifest and icons | Shipped; Add to Home Screen not yet tried on a phone |
 | R6 | Survive a power cut | Auto-restart advice, doctor warnings, Healthchecks silence alarm | Partly: detection shipped; recovery depends on the owner's Mac settings (FileVault risk) |
@@ -153,7 +153,7 @@ safe-area and reduced-motion support, installable icon. Security: GET only, stri
 | Doctor (Mac) | Read-only health check with plain fixes; `--notify` tests the phone | Shipped |
 | Idempotent installers | Safe to rerun; keep existing keys | Shipped |
 | Guided setup and doctor for Linux, Pi, Windows | Same experience on every platform | Planned |
-| Container for the status page | For Windows and Pi | Built, not merged |
+| Container for the status page | For Windows (Linux/Pi uses a systemd user service instead) | Built, not merged |
 | Read-only API v1 | `info`, `samples?since=`, `summary`, `digest`; only `digest` is on `main` | Built, not merged (except `digest`) |
 | Viewer for several properties | Cards read from each probe over Tailscale | Planned |
 | Pinned Gatus version | Reproducible installs | Planned |
@@ -179,7 +179,7 @@ security monitoring, anything that needs administrative access to the router, an
 |---|---|---|---|
 | macOS (Docker via OrbStack or Docker Desktop) | Reference | `setup.sh`, `doctor.sh` | Shipped, running at one site |
 | Windows 10/11 (Docker Desktop) | Old PC as probe | Windows package, `check.ps1` | Packaged, running at one site, untested on a clean machine; one unexplained heartbeat gap |
-| Raspberry Pi 3/4 (Pi OS) | Wired always-on probe | Pi guide, cron | Packaged, untested on hardware (waiting for an SD card) |
+| Raspberry Pi 3/4 (Pi OS) | Wired always-on probe | Pi guide, cron | Tested on a Pi 3 (Raspberry Pi OS Lite 64-bit, Debian 13); a longer comparison with a Mac probe is in progress |
 | Ubuntu / other Linux | Old mini-PC or laptop | Same as Pi | Planned (should work as Pi; not tested) |
 
 ## 8. Roadmap, in order

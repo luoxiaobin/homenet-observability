@@ -2,7 +2,7 @@
 
 A small, always-on watcher for a home or small-property internet connection. It runs on an old computer you already own, tells you on your phone **when the internet breaks and whose fault it is** (your router, your ISP's box, or the line outside), and keeps a history you can show your provider.
 
-> **Status: pilot / early.** Running day to day on one macOS probe. The Windows and Raspberry Pi packages are written but not yet proven on real hardware (see [What is built, what is next](#what-is-built-and-what-is-next)). Expect rough edges; issues and feedback are welcome.
+> **Status: pilot / early.** Running day to day on a macOS probe and on a wired Raspberry Pi 3, which passed its acceptance tests (heartbeat, alert path, check engine down, power pull) in December 2026. The Windows package is written but not yet proven on a clean machine (see [What is built, what is next](#what-is-built-and-what-is-next)). Expect rough edges; issues and feedback are welcome.
 
 <!-- TODO before publishing: add a screenshot of the status page at docs/img/dashboard.png (not included in this copy). -->
 ![HomeNet Sentinel status page](docs/img/dashboard.png)
@@ -61,10 +61,10 @@ Components:
 | `scripts/heartbeat.sh` | POSIX shell, once a minute: Healthchecks ping (or `/fail` if Gatus is down), 10-ping loss/jitter samples to a monthly CSV, the outage ledger and classifier. |
 | `dashboard/` | A read-only, stdlib-only Python status page: score, 24-hour latency chart, events, tips, monitor health, a copyable service report. |
 | `scripts/setup.sh`, `doctor.sh`, `install.sh`, `detect-network.sh` | Guided setup (macOS), a read-only health check in plain words, the idempotent installer (macOS and Linux/Pi), and a read-only network-position check. |
-| `scripts/weekly-digest.sh` | A weekly summary pushed to your phone (Sundays 18:00 via launchd). |
+| `scripts/weekly-digest.sh` | A weekly summary pushed to your phone (Sundays 18:00 via launchd, or cron on Linux). |
 | `launchd/`, `pi/`, `windows/` | Packaging for macOS, Raspberry Pi/Linux (cron) and Windows (Docker Desktop). |
 
-More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (components, data, failure modes, security model) and [docs/USE-CASES-AND-FEATURES.md](docs/USE-CASES-AND-FEATURES.md) (every feature with its status). Symptom-to-action table: [RUNBOOK.md](RUNBOOK.md).
+More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (components, data, failure modes, security model), [docs/DATA-AND-API.md](docs/DATA-AND-API.md) (files, columns and the status page API) and [docs/USE-CASES-AND-FEATURES.md](docs/USE-CASES-AND-FEATURES.md) (every feature with its status). Symptom-to-action table: [RUNBOOK.md](RUNBOOK.md).
 
 ## What is built and what is next
 
@@ -72,12 +72,13 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (components, data, fai
 |---|---|
 | Gatus checks (LAN, WAN, DNS, NXDOMAIN rewrite check), ntfy alerts | Built; in daily use on macOS |
 | Healthchecks heartbeat, outage ledger and three-way classifier | Built; in daily use on macOS |
-| Read-only status page, weekly digest, doctor, guided setup | Built (macOS) |
+| Read-only status page, weekly digest, doctor | Built (macOS and Linux/Pi) |
+| Guided setup (`setup.sh`) | Built (macOS); on a Pi, follow the guide |
 | Private phone access via Tailscale `serve` | Documented and in use (you run one command) |
 | Windows (Docker Desktop) package | Packaged; ICMP through Docker Desktop and a clean install are untested |
-| Raspberry Pi / Linux package (cron) | Packaged; not yet tested on real Pi hardware |
+| Raspberry Pi / Linux package (cron, systemd user service for the status page) | Tested on a real Pi 3 (Raspberry Pi OS Lite 64-bit, Debian 13): all 10 checks including ICMP, status page, Tailscale access, alert tests and recovery after a power pull. A longer side-by-side comparison with the Mac probe is in progress |
 | Prometheus `/metrics` from Gatus | Enabled, ready for a collector |
-| **Roadmap: Raspberry Pi probes at more sites** | Planned: one wired probe per property |
+| **Roadmap: Raspberry Pi probes at more sites** | In progress: one wired probe per property; [pi/README.md](pi/README.md) is the per-property template |
 | **Roadmap: private remote access across sites** | Planned: a read-only viewer over a private network |
 | **Roadmap: central collector via Prometheus metrics** | Planned |
 | **Roadmap: advise-only AI anomaly layer** | Planned, no code yet. It would read summaries and suggest; it would never change anything on the network |
@@ -108,7 +109,7 @@ and open the `https://<machine>.<tailnet>.ts.net` address it prints. **Never use
 
 ### Raspberry Pi / Linux
 
-Follow [pi/README.md](pi/README.md): Docker Engine, then `sh scripts/install.sh` (installs a cron entry instead of launchd). The status page is not yet packaged for Linux.
+Follow [pi/README.md](pi/README.md): Docker Engine, then `sh scripts/install.sh` (installs a cron entry instead of launchd), then `sh dashboard/install-dashboard-linux.sh` (the status page as a systemd user service, plus the weekly digest in cron). `sh scripts/doctor.sh` includes Pi checks: clock sync, under-voltage, temperature and read-only storage.
 
 ### Windows
 
@@ -156,10 +157,10 @@ config/config.yaml          Gatus checks (same file at every site)
 docker-compose.yml          Gatus, loopback-only, 0.25 CPU / 128 MB
 site.env.example            per-site values (copy to site.env; never commit site.env)
 scripts/                    setup, doctor, install, heartbeat, detect-network, weekly-digest
-dashboard/                  read-only status page (server.py, index.html, icons, launchd plist)
+dashboard/                  read-only status page (server.py, index.html, icons, launchd plist, Linux installer)
 launchd/                    macOS launch agents (heartbeat, weekly digest)
 pi/  windows/               Raspberry Pi / Linux and Windows packaging
-docs/                       architecture and feature catalogue
+docs/                       architecture, data and API reference, feature catalogue
 RUNBOOK.md                  what each symptom means and what to do
 1-preflight.command         macOS read-only preflight (double-click)
 ```

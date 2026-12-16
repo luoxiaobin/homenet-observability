@@ -52,8 +52,8 @@ External parties and what each receives:
 |---|---|---|---|---|---|
 | **Gatus** | Open-source check engine, 10 checks, pings and web and DNS tests, own UI and API | Docker container `homenet-gatus`, restart `unless-stopped`, 0.25 CPU / 128 MB | `config/config.yaml` (hot-reloaded), env | its own data volume; ntfy pushes | Heartbeat notices (`mon=down`) and sends `/fail` within a minute |
 | **heartbeat.sh** | POSIX shell, runs once a minute; the measuring and bookkeeping core | launchd agent (Mac), cron (Linux/Pi), container loop (Windows) | `site.env`, state files | CSVs, state files, log; Healthchecks and ntfy | Silence: Healthchecks emails after about 4 minutes |
-| **Status server** | One stdlib Python file (`dashboard/server.py`), GET only | launchd agent `com.homenet-sentinel.dashboard` (Mac), container (planned elsewhere) | CSVs and state files, Gatus API, host facts | nothing (health facts cached for 1 h in memory) | Page unreachable; monitoring unaffected. `doctor` reports it |
-| **Weekly digest** | `scripts/weekly-digest.sh`, fetches `/api/v1/digest` and posts to ntfy | launchd agent, Sundays 18:00 | status server | ntfy | No digest; nothing else affected |
+| **Status server** | One stdlib Python file (`dashboard/server.py`), GET only | launchd agent `com.homenet-sentinel.dashboard` (Mac), systemd user service (Linux/Pi), container (planned for Windows) | CSVs and state files, Gatus API, host facts | nothing (health facts cached for 1 h in memory) | Page unreachable; monitoring unaffected. `doctor` reports it |
+| **Weekly digest** | `scripts/weekly-digest.sh`, fetches `/api/v1/digest` and posts to ntfy | launchd agent (Mac) or cron (Linux/Pi), Sundays 18:00 | status server | ntfy | No digest; nothing else affected |
 | **setup / install** | Guided setup, installers, per-OS | Run by hand | `site.env` | `site.env` (non-secret keys), agents, containers | n/a |
 | **doctor** | Read-only diagnosis | Run by hand | everything above | nothing | n/a |
 
@@ -160,14 +160,14 @@ Residual risks: anyone with the ntfy topic can read and send to it (it is random
 
 The measuring code is the same file on every platform. Only the wrapper differs.
 
-| | macOS (reference) | Windows (packaged) | Raspberry Pi / Linux (packaged) |
+| | macOS (reference) | Windows (packaged) | Raspberry Pi / Linux (tested on a Pi 3) |
 |---|---|---|---|
 | Gatus | Docker (OrbStack or Docker Desktop), compose file in repo root | Docker Desktop, compose in `windows/` | Docker Engine, compose in repo root |
 | heartbeat | launchd agent, every 60 s | Alpine container with `heartbeat.sh` unchanged | cron every minute |
-| Status server | launchd agent (`python3`) | container (built, not merged) | container (built, not merged) |
+| Status server | launchd agent (`python3`) | container (built, not merged) | systemd user service (`dashboard/install-dashboard-linux.sh`), with linger so it starts at boot |
 | Install | `setup.sh` (guided), `install.sh` | `windows/` README and `check.ps1` | `install.sh` plus `pi/README.md` |
 | State | `~/.local/state/homenet-sentinel` | `windows/data` | same as macOS path |
-| Known gaps | FileVault and sleep must be set by the owner | Docker Desktop ICMP through NAT untested; auto sign-in after reboot | untested on hardware; wired is strongly preferred |
+| Known gaps | FileVault and sleep must be set by the owner | Docker Desktop ICMP through NAT untested; auto sign-in after reboot | no battery clock (first minute after a power cut can look odd); SD-card wear; wired is strongly preferred |
 
 Two cross-platform facts shaped the code: macOS `hostname -s` follows the network and is not a stable identifier (hence the pinned `HC_SLUG`), and `ping` flags and output differ between macOS and Linux (hence the small parsing in `probe()` and the `-t` versus `-w` handling).
 

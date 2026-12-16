@@ -82,7 +82,9 @@ fi
 # ------------------------------------------------------------------ 3. Healthchecks check (upsert)
 HOSTSLUG="$(hostname -s 2>/dev/null || echo host)"
 HOSTSLUG="$(printf '%s' "$HOSTSLUG" | LC_ALL=C tr 'A-Z' 'a-z' | tr -c 'a-z0-9_-' '-')"   # same rule as heartbeat.sh
-SLUG="${SITE}-${HOSTSLUG}"
+# Keep an already pinned slug: on a Mac `hostname -s` can change (it became "Mac"), and re-deriving it here
+# silently re-pointed a running probe at a check that does not exist. To rename on purpose, delete HC_SLUG from site.env.
+SLUG="${HC_SLUG:-${SITE}-${HOSTSLUG}}"
 # macOS `hostname -s` follows the network (DHCP/Bonjour) and can change; heartbeat.sh would then ping a
 # slug that does not exist (404 -> false outage). Pin the slug in site.env; heartbeat.sh honours HC_SLUG.
 setkv HC_SLUG "$SLUG"
@@ -136,8 +138,15 @@ if [ "$OS" = Darwin ]; then
   fi
 else
   LINE="* * * * * /bin/sh $INSTALL_DIR/heartbeat.sh >/dev/null 2>&1"
-  ( crontab -l 2>/dev/null | grep -v 'homenet-sentinel/heartbeat.sh'; echo "$LINE" ) | crontab -
-  echo "cron entry installed."
+  # `|| true`: under set -e, grep -v returns 1 on an empty crontab and would kill this group before the echo,
+  # installing an EMPTY crontab (found on the first Pi run).
+  { crontab -l 2>/dev/null | grep -v 'homenet-sentinel/heartbeat.sh' || true; echo "$LINE"; } | crontab -
+  # verify it stuck: on a first Pi run the line was missing afterwards with no error
+  if crontab -l 2>/dev/null | grep -q 'homenet-sentinel/heartbeat.sh'; then
+    echo "cron entry installed."
+  else
+    die "the cron entry did not stick (crontab -l does not show it). The heartbeat is NOT scheduled. See pi/README.md, 'Heartbeat not scheduled'."
+  fi
 fi
 
 # ------------------------------------------------------------------ 6. test

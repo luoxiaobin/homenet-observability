@@ -319,9 +319,11 @@ def tips(a7, a24, a30, hours, eps, age, cgnat=False):
             "%s in total where Healthchecks could not be reached but the internet answered. These are not outages. "
             "They usually mean a wrong key or slug, or DNS trouble." % mins(a7["hc_fail"]))
     if a7.get("probe_gaps"):
-        add("warn", "Monitoring gaps", "%d period(s) with no data, longest %s. Probably the host slept or was off. After a power cut a "
-            "FileVault Mac waits at the unlock screen, so keep it on a UPS or turn FileVault autorestart off." % (
-                a7["probe_gaps"], mins(a7["probe_gap_max_s"])))
+        tip = ("After a power cut a FileVault Mac waits at the unlock screen, so keep it on a UPS or turn FileVault autorestart off."
+               if os.uname().sysname == "Darwin" else
+               "Check the power supply and that the heartbeat is scheduled (run: sh scripts/doctor.sh).")
+        add("warn", "Monitoring gaps", "%d period(s) with no data, longest %s. Probably the host slept or was off. %s" % (
+                a7["probe_gaps"], mins(a7["probe_gap_max_s"]), tip))
     h = [(v, i) for i, v in enumerate(hours) if v is not None]
     if len(h) >= 12:
         hi, lo = max(h), min(h)
@@ -380,7 +382,7 @@ _host = {}
 
 
 def host_info():
-    """FileVault / auto-restart / boot time, cached for an hour. Read-only commands; macOS only."""
+    """FileVault / auto-restart (macOS only) and boot time, cached for an hour. Read-only."""
     if _host.get("t", 0) > time.time() - 3600:
         return _host
     info = {"t": time.time(), "filevault": None, "autorestart": None, "boot": None}
@@ -390,6 +392,13 @@ def host_info():
         info["autorestart"] = (m.group(1) == "1") if m else None
         m = re.search(r"sec = (\d+)", sh(["/usr/sbin/sysctl", "-n", "kern.boottime"]))
         info["boot"] = int(m.group(1)) if m else None
+    else:
+        try:
+            with open("/proc/stat") as f:
+                m = re.search(r"^btime (\d+)", f.read(), re.M)
+            info["boot"] = int(m.group(1)) if m else None
+        except OSError:
+            pass
     _host.clear()
     _host.update(info)
     return _host
