@@ -51,7 +51,7 @@ Each use case names the feature that delivers it and its status.
 | K6 | See what is wrong *right now* in a list I can scan | Checks section: 10 checks with live state | Shipped |
 | K7 | Know if the monitor itself is healthy and trustworthy | Monitor-health panel (heartbeat, coverage, Healthchecks reached, Gatus checks, host uptime, FileVault and power risks) | Shipped |
 | K8 | Be warned that the page is showing old data instead of silently lying | Stale-data banner and tab-title state | Shipped |
-| K9 | Ask "is everything on this machine working?" and get plain-language fixes | `scripts/doctor.sh` | Shipped (macOS) |
+| K9 | Ask "is everything on this machine working?" and get plain-language fixes | `scripts/doctor.sh` | Shipped (macOS, Linux/Pi) |
 | K10 | Mute alerts while I deliberately reboot the router | Snooze | Planned |
 
 ### Prove
@@ -74,7 +74,7 @@ Each use case names the feature that delivers it and its status.
 | V4 | A weekly "how was the week" without opening anything | Weekly digest by push, Sundays 18:00 | Shipped (first real run 2026-12-13) |
 | V5 | Notice slow decline that no single day shows | Drift detection against a 4-week baseline | Planned |
 | V6 | A monthly service report per property | Monthly digest and report | Planned |
-| V7 | Warn me about weak setups (FileVault, no auto-restart, sleep; Wi-Fi probe at setup) | Monitor-health risks and doctor warnings | Shipped (Mac) |
+| V7 | Warn me about weak setups (FileVault, no auto-restart, sleep; Wi-Fi probe at setup) | Monitor-health risks and doctor warnings | Shipped (Mac; on a Pi: power supply, clock and storage) |
 | V8 | See when my public address changes or sits behind carrier-grade NAT | IP-change tracking, masked on the page | Shipped |
 
 ### Run it
@@ -85,7 +85,7 @@ Each use case names the feature that delivers it and its status.
 | R3 | Set up a Raspberry Pi or Ubuntu machine | Pi guide and Docker Compose with cron; same setup experience as the Mac | Tested on a real Pi 3: checks, status page, Tailscale, alert tests, power pull (guided setup: Planned) |
 | R4 | Reach the status page from my phone anywhere, safely | Tailscale (private network, no public address); page is read-only | Shipped |
 | R5 | Install it on my phone's home screen like an app | Web manifest and icons | Shipped; Add to Home Screen not yet tried on a phone |
-| R6 | Survive a power cut | Auto-restart advice, doctor warnings, Healthchecks silence alarm | Partly: detection shipped; recovery depends on the owner's Mac settings (FileVault risk) |
+| R6 | Survive a power cut | Auto-restart advice, doctor warnings, Healthchecks silence alarm | Partly: detection shipped; a wired Pi recovered unattended after a power pull; a Mac depends on the owner's settings (FileVault risk) |
 | R7 | Change my settings without editing files | Settings screen or `sentinel config` command | Planned |
 
 ### Many properties
@@ -150,9 +150,9 @@ safe-area and reduced-motion support, installable icon. Security: GET only, stri
 | Feature | Detail | Status |
 |---|---|---|
 | Guided setup (Mac) | Detects router and provider's box, asks a few questions, installs, verifies | Shipped |
-| Doctor (Mac) | Read-only health check with plain fixes; `--notify` tests the phone | Shipped |
+| Doctor (Mac, Linux/Pi) | Read-only health check with plain fixes; `--notify` tests the phone | Shipped |
 | Idempotent installers | Safe to rerun; keep existing keys | Shipped |
-| Guided setup and doctor for Linux, Pi, Windows | Same experience on every platform | Planned |
+| Guided setup for Linux/Pi; setup and doctor for Windows | Same experience on every platform | Planned |
 | Container for the status page | For Windows (Linux/Pi uses a systemd user service instead) | Built, not merged |
 | Read-only API v1 | `info`, `samples?since=`, `summary`, `digest`; only `digest` is on `main` | Built, not merged (except `digest`) |
 | Viewer for several properties | Cards read from each probe over Tailscale | Planned |
@@ -184,7 +184,7 @@ security monitoring, anything that needs administrative access to the router, an
 
 ## 8. Roadmap, in order
 
-1. **Setup parity**: guided setup and doctor for Linux/Pi and Windows. Release the status-page container and API v1 with them. *(Next.)*
+1. **Setup parity**: guided setup for Linux/Pi, and setup and doctor for Windows. Release the status-page container and API v1 with them. *(Next.)*
 2. **Properties viewer**: a list of properties and a page of cards, read-only over Tailscale.
 3. **Use**: snooze, maintenance notes entered from the page, monthly report, downloadable report for the provider.
 4. **Insight**: drift detection against a 4-week baseline; IPv6 where present.

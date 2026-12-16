@@ -234,7 +234,7 @@ Gatus's checks live in one shared `config/config.yaml`, identical at every prope
 - `heartbeat.sh` makes ten pings a minute to the router, in addition to Gatus's check: small, but nonzero, load on a weak router.
 - The two CSVs are joined by timestamp with a tolerance, not a key; a rare missed write leaves a hole, never a wrong value.
 - `annotations.json` is edited by hand.
-- Setup and doctor are macOS only; the other platforms are still manual.
+- Guided setup (`setup.sh`) is macOS only; on Linux/Pi you follow `pi/README.md` by hand, and Windows is manual. The doctor runs on macOS and Linux/Pi.
 - Several features in the roadmap (snooze, drift detection, reports, viewer) have no code yet.
 - The status page is verified in a desktop browser pane, not yet on every phone browser.
 - The Windows probe at one site went silent once for a reason not yet found; the heartbeat logs there have not been inspected.
