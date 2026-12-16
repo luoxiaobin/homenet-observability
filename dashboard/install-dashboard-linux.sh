@@ -39,6 +39,9 @@ WantedBy=default.target
 EOF
 systemctl --user daemon-reload
 systemctl --user enable --now homenet-sentinel-dashboard.service
+# enable --now does not restart an already running service: restart so a rerun after an update
+# picks up new server code and unit settings
+systemctl --user restart homenet-sentinel-dashboard.service
 echo "status page on http://127.0.0.1:$PORT (this device only)"
 
 # weekly digest, Sundays 18:00 -> ntfy; skip with NO_DIGEST=1
