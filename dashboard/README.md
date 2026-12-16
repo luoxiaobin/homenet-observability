@@ -4,14 +4,19 @@ Small stdlib-Python page: overall light, hub/internet ms, 24 h latency graph, th
 recent outage events. Reads only the Gatus API on localhost, the heartbeat CSV and the heartbeat log.
 Never reads site.env; never serves keys or the ntfy topic. GET only; binds 127.0.0.1:8787.
 
-Install (per user, no sudo):  `sh dashboard/install-dashboard.sh`
+Install on macOS (per user, no sudo):  `sh dashboard/install-dashboard.sh`
 Remove:  `launchctl bootout gui/$(id -u)/com.homenet-sentinel.dashboard; rm ~/Library/LaunchAgents/com.homenet-sentinel.dashboard.plist`
 
+Install on Linux / Raspberry Pi (systemd user service, no sudo):  `sh dashboard/install-dashboard-linux.sh`, then once
+`sudo loginctl enable-linger $USER` so it starts at boot. Rerun the installer after an update; it restarts the page.
+Remove:  `systemctl --user disable --now homenet-sentinel-dashboard; rm ~/.config/systemd/user/homenet-sentinel-dashboard.service`
+
 ## Make it reachable from your phone (private, tailnet only)
-    /Applications/Tailscale.app/Contents/MacOS/Tailscale serve --bg --https=8443 8787
+    /Applications/Tailscale.app/Contents/MacOS/Tailscale serve --bg --https=8443 8787     (macOS)
+    tailscale serve --bg --https=8443 8787                                                (Linux/Pi, after `sudo tailscale set --operator=$USER`)
 then open the https://<machine>.<tailnet>.ts.net address it prints, on a phone signed in to the same tailnet.
 Do NOT use `tailscale funnel` (that is public internet).
-Optional extra lock: set DASH_ALLOWED_LOGIN=<your-tailscale-login> in the plist's EnvironmentVariables;
+Optional extra lock: set DASH_ALLOWED_LOGIN=<your-tailscale-login> in the plist's EnvironmentVariables (macOS) or as an Environment= line in the systemd unit (Linux);
 the page then answers only requests carrying that Tailscale login header.
 Undo: `... Tailscale serve --https=8443 off` (use a separate port: another serve entry may already own `/`)
 
