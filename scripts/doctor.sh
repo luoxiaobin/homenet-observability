@@ -13,6 +13,9 @@ OS="$(uname -s)"
 NOTIFY=0; [ "${1:-}" = "--notify" ] && NOTIFY=1
 
 OK=0; WARN=0; BAD=0
+if [ "$OS" = Darwin ]; then SETUP="sh scripts/setup.sh"; else SETUP="sh scripts/install.sh (see pi/README.md)"; fi
+ME="$(id -un)"
+if [ "$(uname -s)" = Darwin ]; then HB_LOG_HINT="$HOME/Library/Logs/homenet-sentinel"; else HB_LOG_HINT="$HOME/.local/state/homenet-sentinel/logs/heartbeat.log"; fi
 if [ -t 1 ]; then CG='\033[32m'; CY='\033[33m'; CR='\033[31m'; CD='\033[2m'; CN='\033[0m'; else CG=; CY=; CR=; CD=; CN=; fi
 head_() { printf '\n%s\n' "$1"; }
 ok()   { OK=$((OK+1));   printf "  ${CG}OK${CN}    %s\n" "$1"; }
@@ -33,18 +36,18 @@ printf 'HomeNet Sentinel doctor  (%s)\n' "$(date '+%Y-%m-%d %H:%M')"
 # ---------------------------------------------------------------- 1. settings
 head_ "1. Your settings"
 if [ ! -f "$CONF" ]; then
-  bad "No settings file yet." "Run: sh scripts/setup.sh"
+  bad "No settings file yet." "Run: $SETUP"
   printf '\n%s\n' "Stopping here: nothing is set up."; exit 1
 fi
 ok "Settings file found"
-PERM="$(stat -f %Lp "$CONF" 2>/dev/null || stat -c %a "$CONF" 2>/dev/null)"
+if [ "$OS" = Darwin ]; then PERM="$(stat -f %Lp "$CONF" 2>/dev/null)"; else PERM="$(stat -c %a "$CONF" 2>/dev/null)"; fi
 [ "$PERM" = 600 ] && ok "Settings file is private (only you can read it)" \
   || warn "Settings file permissions are $PERM, expected 600" "Run: chmod 600 $CONF"
 SITE="$(kv SITE)"; HUB="$(kv HUB_IP)"; UPHUB="$(kv UPSTREAM_HUB_IP)"; GP="$(kv GATUS_PORT)"; GP="${GP:-8080}"
 DASHP="${DASH_PORT:-8787}"
-[ -n "$SITE" ] && ok "Property name: $SITE" || bad "SITE (property name) is empty" "Run: sh scripts/setup.sh"
-[ -n "$HUB" ]  && ok "Router address: $HUB" || bad "HUB_IP (router address) is empty" "Run: sh scripts/setup.sh"
-[ -n "$(kv NTFY_TOPIC)" ]   && ok "Phone-alert topic is set (value not shown)" || bad "No phone-alert (ntfy) topic" "Run: sh scripts/setup.sh"
+[ -n "$SITE" ] && ok "Property name: $SITE" || bad "SITE (property name) is empty" "Run: $SETUP"
+[ -n "$HUB" ]  && ok "Router address: $HUB" || bad "HUB_IP (router address) is empty" "Run: $SETUP"
+[ -n "$(kv NTFY_TOPIC)" ]   && ok "Phone-alert topic is set (value not shown)" || bad "No phone-alert (ntfy) topic" "Run: $SETUP"
 [ -n "$(kv HC_PING_KEY)" ]  && ok "Healthchecks ping key is set (value not shown)" || warn "No Healthchecks ping key: you will NOT be told when this machine or the line goes silent" "Run: sh scripts/install.sh (it asks for the key)"
 [ -n "$(kv HC_SLUG)" ]     && ok "Healthchecks check name is pinned" || warn "Check name not pinned (a changing computer name could cause false alarms)" "Run: sh scripts/install.sh"
 [ "$(kv HB_SIMULATE_DOWN)" = 1 ] && warn "TEST MODE is on (HB_SIMULATE_DOWN=1): outages are being faked" "Set HB_SIMULATE_DOWN=0 in $CONF"
@@ -57,7 +60,7 @@ else GW="$(ip route show default 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="
 if [ -z "$GW" ]; then bad "No default route: this computer is not on a network" "Check the cable / Wi-Fi"
 else
   [ "$GW" = "$HUB" ] && ok "Router in settings ($HUB) matches this computer's router" \
-    || warn "This computer's router is $GW but settings say $HUB" "Run: sh scripts/setup.sh (it re-detects)"
+    || warn "This computer's router is $GW but settings say $HUB" "Run: $SETUP (it re-detects)"
   L="$(pq "$HUB" | loss_of)"
   case "$L" in
     0.0|0) ok "Router answers pings (0% loss)";;
@@ -84,8 +87,8 @@ fi
 
 # ---------------------------------------------------------------- 3. Gatus
 head_ "3. Gatus (the check engine)"
-if ! command -v docker >/dev/null 2>&1; then bad "Docker is not installed" "Install OrbStack (orbstack.dev) or Docker Desktop, then run: sh scripts/setup.sh"
-elif ! docker info >/dev/null 2>&1; then bad "Docker is installed but not running" "Open OrbStack / Docker Desktop. Set it to start at login."
+if ! command -v docker >/dev/null 2>&1; then bad "Docker is not installed" "$([ "$OS" = Darwin ] && echo "Install OrbStack (orbstack.dev) or Docker Desktop" || echo "Install Docker Engine (docs.docker.com/engine/install/debian)"), then run: $SETUP"
+elif ! docker info >/dev/null 2>&1; then bad "Docker is installed but not running" "$([ "$OS" = Darwin ] && echo "Open OrbStack / Docker Desktop. Set it to start at login." || echo "sudo systemctl enable --now docker")"
 else
   ST="$(docker inspect homenet-gatus --format '{{.State.Status}}' 2>/dev/null)"
   if [ "$ST" = running ]; then
@@ -105,18 +108,21 @@ print(n,len(dn),",".join(dn))' >"${TMPDIR:-/tmp}/hns-doc.$$" 2>/dev/null
   if [ -n "$N" ]; then
     [ "${DN:-0}" = 0 ] && ok "All $N checks are passing" || warn "$DN of $N checks failing right now: $DNAMES" "If the internet is up, see RUNBOOK.md"
   fi
-elif [ -z "$J" ]; then warn "Gatus page not answering on 127.0.0.1:$GP" "Is another program using port $GP? Set GATUS_PORT in $CONF, then run setup"; fi
+elif [ -z "$J" ]; then warn "Gatus page not answering on 127.0.0.1:$GP" "Is another program using port $GP? Set GATUS_PORT in $CONF, then rerun the installer"; fi
 
 # ---------------------------------------------------------------- 4. heartbeat
 head_ "4. Heartbeat (reports to Healthchecks and records your history)"
 if [ "$OS" = Darwin ]; then
   agent_loaded com.homenet-sentinel.heartbeat && ok "Heartbeat is installed and loaded" || bad "Heartbeat is not installed" "Run: sh scripts/install.sh"
+else
+  crontab -l 2>/dev/null | grep -q 'homenet-sentinel/heartbeat.sh' && ok "Heartbeat is scheduled (cron, every minute)" || bad "Heartbeat is not scheduled" "Run: sh scripts/install.sh"
+  systemctl is-active --quiet cron 2>/dev/null || systemctl is-active --quiet crond 2>/dev/null || warn "The cron service does not look active" "sudo systemctl enable --now cron"
 fi
 if [ -f "$STATE/last_run" ]; then
   A=$(( $(date +%s) - $(cat "$STATE/last_run") ))
   [ "$A" -lt 0 ] && A=0
   if [ "$A" -le 150 ]; then ok "Last heartbeat $(age_txt $A) ago"
-  elif [ "$A" -le 600 ]; then warn "Last heartbeat was $(age_txt $A) ago (expected every minute)" "Check the log in ~/Library/Logs/homenet-sentinel"
+  elif [ "$A" -le 600 ]; then warn "Last heartbeat was $(age_txt $A) ago (expected every minute)" "Check the log: $HB_LOG_HINT"
   else bad "Heartbeat is silent: last ran $(age_txt $A) ago" "Run: sh scripts/install.sh; also check the Mac was not asleep or at the FileVault login screen"; fi
 else bad "Heartbeat has never run" "Run: sh scripts/install.sh"; fi
 LAST="$(ls -1 "$STATE"/metrics-*.csv 2>/dev/null | tail -1)"
@@ -132,6 +138,9 @@ D="$(du -sk "$STATE" 2>/dev/null | awk '{print $1}')"
 head_ "5. Status page"
 if [ "$OS" = Darwin ]; then
   agent_loaded com.homenet-sentinel.dashboard && ok "Status page is installed and loaded" || warn "Status page is not installed (optional)" "Run: sh dashboard/install-dashboard.sh"
+else
+  systemctl --user is-active --quiet homenet-sentinel-dashboard 2>/dev/null && ok "Status page service is running" || warn "Status page service is not running (optional)" "Run: sh dashboard/install-dashboard-linux.sh"
+  [ "$(loginctl show-user "$ME" -p Linger --value 2>/dev/null)" = yes ] || warn "Status page will not start after a reboot until you log in" "Run: sudo loginctl enable-linger $ME"
 fi
 CODE="$(curl -s -o /dev/null -m 4 -w '%{http_code}' "http://127.0.0.1:$DASHP/healthz" 2>/dev/null)"
 if [ "$CODE" = 200 ]; then
@@ -152,6 +161,8 @@ if [ -n "$TS" ] && [ -x "$TS" ]; then
 else info "Tailscale not found: the page is visible on this computer only"; fi
 if [ "$OS" = Darwin ]; then
   agent_loaded com.homenet-sentinel.digest && ok "Weekly summary is scheduled (Sundays 18:00)" || info "Weekly summary not scheduled (optional)"
+else
+  crontab -l 2>/dev/null | grep -q 'weekly-digest.sh' && ok "Weekly summary is scheduled (Sundays 18:00)" || info "Weekly summary not scheduled (optional)"
 fi
 
 # ---------------------------------------------------------------- 6. this computer
@@ -163,6 +174,17 @@ if [ "$OS" = Darwin ]; then
   if fdesetup status 2>/dev/null | grep -q 'is On'; then
     warn "FileVault is on: after a power cut the Mac waits at the unlock screen and nothing runs until someone logs in" "Fit a small UPS, or turn FileVault off (your decision)"
   else ok "FileVault is off: the Mac can come back unattended"; fi
+fi
+
+if [ "$OS" = Linux ]; then
+  head_ "6. This device (will monitoring survive a power cut?)"
+  [ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" = yes ] && ok "Clock is synchronised" || warn "Clock is not synchronised yet" "Normal for a minute after boot; if it stays, check the network. Odd timestamps right after a power cut are expected"
+  if command -v vcgencmd >/dev/null 2>&1; then
+    T="$(vcgencmd get_throttled 2>/dev/null | sed 's/.*=//')"
+    case "$T" in 0x0|"") ok "Power supply is good (no under-voltage seen)";; *) warn "Raspberry Pi reports under-voltage or throttling ($T)" "Use a proper 5 V 2.5 A supply and a good cable";; esac
+    TEMP="$(vcgencmd measure_temp 2>/dev/null | sed "s/[^0-9.]//g")"; [ -n "$TEMP" ] && info "Temperature ${TEMP} C"
+  fi
+  RO="$(findmnt -no OPTIONS / 2>/dev/null | tr ',' '\n' | grep -x ro)"; [ -z "$RO" ] && ok "Storage is writable" || bad "Storage is read-only (a worn SD card does this)" "Replace the SD card"
 fi
 
 # ---------------------------------------------------------------- 7. optional phone test
